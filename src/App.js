@@ -2,7 +2,11 @@ import React, { useState } from 'react';
 import { AlertCircle, CheckCircle, Clock, BookOpen, TrendingUp } from 'lucide-react';
 
 const MathErrorLog = () => {
-  const [logs, setLogs] = useState([]);
+  // Load logs from localStorage on initial load
+  const [logs, setLogs] = useState(() => {
+    const savedLogs = localStorage.getItem('mathErrorLogs');
+    return savedLogs ? JSON.parse(savedLogs) : [];
+  });
 
   const [newLog, setNewLog] = useState({
     topic: '',
@@ -14,6 +18,11 @@ const MathErrorLog = () => {
   });
 
   const [filter, setFilter] = useState('ALL');
+
+  // Save logs to localStorage whenever they change
+  React.useEffect(() => {
+    localStorage.setItem('mathErrorLogs', JSON.stringify(logs));
+  }, [logs]);
 
   const addLog = () => {
     if (!newLog.topic || !newLog.question) return;
@@ -76,6 +85,23 @@ const MathErrorLog = () => {
     warnings: logs.filter(l => l.level === 'WARN').length,
     success: logs.filter(l => l.level === 'SUCCESS').length,
     mastered: logs.filter(l => l.mastered).length
+  };
+
+  const clearAllLogs = () => {
+    if (window.confirm('Are you sure you want to delete all logs? This cannot be undone!')) {
+      setLogs([]);
+      localStorage.removeItem('mathErrorLogs');
+    }
+  };
+
+  const exportLogs = () => {
+    const dataStr = JSON.stringify(logs, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `math-error-logs-${new Date().toISOString().split('T')[0]}.json`;
+    link.click();
   };
 
   return (
@@ -173,20 +199,36 @@ const MathErrorLog = () => {
         </div>
 
         {/* Filters */}
-        <div className="flex gap-2 mb-4">
-          {['ALL', 'ERROR', 'WARN', 'SUCCESS'].map(f => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-4 py-2 rounded text-sm font-semibold ${
-                filter === f 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
-              }`}
-            >
-              {f}
-            </button>
-          ))}
+        <div className="flex gap-2 mb-4 items-center">
+          <div className="flex gap-2 flex-1">
+            {['ALL', 'ERROR', 'WARN', 'SUCCESS'].map(f => (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                className={`px-4 py-2 rounded text-sm font-semibold ${
+                  filter === f 
+                    ? 'bg-blue-600 text-white' 
+                    : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={exportLogs}
+            className="px-4 py-2 rounded text-sm font-semibold bg-green-700 hover:bg-green-800 text-white"
+            disabled={logs.length === 0}
+          >
+            Export Logs
+          </button>
+          <button
+            onClick={clearAllLogs}
+            className="px-4 py-2 rounded text-sm font-semibold bg-red-700 hover:bg-red-800 text-white"
+            disabled={logs.length === 0}
+          >
+            Clear All
+          </button>
         </div>
 
         {/* Log Entries */}
